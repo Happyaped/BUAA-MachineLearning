@@ -1,6 +1,6 @@
 import pandas as pd
 import numpy as np
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold, GridSearchCV
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.preprocessing import StandardScaler, LabelEncoder
 from sklearn.metrics import accuracy_score
@@ -38,20 +38,44 @@ X_test = scaler.transform(X_test)
 # 划分训练集和验证集
 X_train, X_val, y_train, y_val = train_test_split(X, y, test_size=0.2, random_state=42)
 
-# 训练模型
+# 交叉验证与模型训练
 clf = RandomForestClassifier(n_estimators=100, random_state=42)
-clf.fit(X_train, y_train)
+
+# 使用StratifiedKFold交叉验证（保持类别分布均衡）
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+cross_val_score_result = cross_val_score(clf, X_train, y_train, cv=cv, scoring='accuracy')
+
+# 打印交叉验证结果
+print(f"Cross-validation scores: {cross_val_score_result}")
+print(f"Mean cross-validation score: {np.mean(cross_val_score_result):.4f}")
+
+# 超参数优化 (GridSearchCV)
+param_grid = {
+    'n_estimators': [100, 200],
+    'max_depth': [10, 20, None],
+    'min_samples_split': [2, 5],
+    'min_samples_leaf': [1, 2]
+}
+
+# 使用GridSearchCV进行超参数调优
+grid_search = GridSearchCV(clf, param_grid, cv=5, n_jobs=-1, scoring='accuracy')
+grid_search.fit(X_train, y_train)
+
+# 输出最佳超参数
+print("Best parameters found by GridSearchCV:", grid_search.best_params_)
+
+# 训练最优模型
+best_clf = grid_search.best_estimator_
 
 # 验证模型
-val_predictions = clf.predict(X_val)
+val_predictions = best_clf.predict(X_val)
 val_accuracy = accuracy_score(y_val, val_predictions)
-print(f"Validation Accuracy: {val_accuracy:.2f}")
+print(f"Validation Accuracy: {val_accuracy:.4f}")
 
 # 在测试集上预测
-test_predictions = clf.predict(X_test)
+test_predictions = best_clf.predict(X_test)
 
 # 保存结果
 submission = pd.DataFrame({'id': test_data['id'], 'Class': test_predictions})
-# submission = pd.DataFrame({'Class': test_predictions})
 submission.to_csv('submission.csv', index=False)
 print("Results saved to submission.csv")
