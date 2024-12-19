@@ -14,10 +14,10 @@ test_data = pd.read_csv(test_data_path)
 # 数据预处理
 # 填充缺失值
 for col in train_data.select_dtypes(include=['float64', 'int64']).columns:
-    train_data[col] = train_data[col].fillna(train_data[col].median())
+    train_data[col] = train_data[col].fillna(train_data[col].mean())
 
 for col in test_data.select_dtypes(include=['float64', 'int64']).columns:
-    test_data[col] = test_data[col].fillna(test_data[col].median())
+    test_data[col] = test_data[col].fillna(test_data[col].mean())
 
 # 编码类别型特征
 if 'Sector' in train_data.columns:
